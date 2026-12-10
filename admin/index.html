@@ -41,8 +41,10 @@
 <body>
   <div id="login" class="login">
     <h2>Administration du menu</h2>
+    <input type="email" id="email" placeholder="Email">
     <input type="password" id="pwd" placeholder="Mot de passe">
     <button onclick="login()">Entrer</button>
+    <p id="login-error" style="color:red;font-size:0.9rem;"></p>
   </div>
 
   <div id="app" class="layout" style="display:none;">
@@ -50,17 +52,15 @@
       <h2>Via Vai</h2>
       <button id="nav-dishes" class="active" onclick="showSection('dishes')">Gestion des plats</button>
       <button id="nav-categories" onclick="showSection('categories')">Gestion des catégories</button>
+      <button onclick="logout()" style="margin-top:40px;color:#aaa;">Déconnexion</button>
     </aside>
     <main class="main">
-      <!-- Section Plats -->
       <div id="section-dishes" class="section active">
         <h1>Gestion des plats</h1>
         <div id="tabs" class="tabs"></div>
         <button onclick="openModal()">+ Ajouter un plat</button>
         <div id="dishes-list"></div>
       </div>
-
-      <!-- Section Catégories -->
       <div id="section-categories" class="section">
         <h1>Gestion des catégories</h1>
         <button onclick="openCatModal()">+ Ajouter une catégorie</button>
@@ -90,9 +90,7 @@
         <label><input type="checkbox" id="m-available" checked> Visible</label>
       </div>
       <div class="allergens" id="m-allergens"></div>
-      <div class="row">
-        <input type="file" id="m-file" accept="image/*">
-      </div>
+      <div class="row"><input type="file" id="m-file" accept="image/*"></div>
       <div id="m-preview"></div>
       <div class="modal-actions">
         <button class="secondary" onclick="closeModal()">Annuler</button>
@@ -116,29 +114,42 @@
   </div>
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script src="https://cdn.jsdelivr.net/npm/bcryptjs@2.4.3/dist/bcrypt.min.js"></script>
   <script>
     const SUPABASE_URL = 'https://lklemqdiiynkzjoadbdf.supabase.co';
     const SUPABASE_ANON_KEY = 'sb_publishable_h40__3CDWvAsAEre_YOXtw_IIYrqRJZ';
-    const PASSWORD_HASH = '$2a$10$pUyNh.ciaA7u626mq9/U5.HnN25tFm8vCo/bCSMtkyGDc8aQc7cgS';
 
     const ALLERGENS = ['gluten','crustaces','oeuf','poisson','lactose','fruits-coque','celeri','mollusques'];
 
     const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
-    const bcrypt = window.dcodeIO.bcrypt;
 
     let categories = [];
     let currentCategory = null;
 
+    // Vérifier si déjà connecté
+    supabaseClient.auth.getSession().then(({ data: { session } }) => {
+      if (session) showApp();
+    });
+
     async function login() {
-      const entered = document.getElementById('pwd').value;
-      const isValid = await new Promise((resolve) => {
-        bcrypt.compare(entered, PASSWORD_HASH, (err, result) => resolve(result === true));
-      });
-      if (!isValid) { alert('Mauvais mot de passe'); return; }
+      const email = document.getElementById('email').value;
+      const password = document.getElementById('pwd').value;
+      const { error } = await supabaseClient.auth.signInWithPassword({ email, password });
+      if (error) {
+        document.getElementById('login-error').textContent = error.message;
+        return;
+      }
+      showApp();
+    }
+
+    function showApp() {
       document.getElementById('login').style.display = 'none';
       document.getElementById('app').style.display = 'flex';
-      await loadCategories();
+      loadCategories();
+    }
+
+    async function logout() {
+      await supabaseClient.auth.signOut();
+      location.reload();
     }
 
     function showSection(name) {
@@ -175,22 +186,14 @@
     }
 
     async function loadDishes() {
-      const { data, error } = await supabaseClient
-        .from('dishes')
-        .select('*')
-        .eq('category_id', currentCategory)
-        .order('sort_order');
-
+      const { data, error } = await supabaseClient.from('dishes').select('*').eq('category_id', currentCategory).order('sort_order');
       if (error) { alert(error.message); return; }
-
       const container = document.getElementById('dishes-list');
       container.innerHTML = '';
-
       (data || []).forEach((dish, index, arr) => {
         const div = document.createElement('div');
         div.className = 'dish';
         div.onclick = (e) => { if (!e.target.closest('button')) openModal(dish); };
-
         div.innerHTML = `
           <div class="order-btns">
             <button class="small" onclick="event.stopPropagation(); moveDish('${dish.id}', -1)" ${index===0?'disabled':''}>↑</button>
@@ -206,9 +209,7 @@
               </span>
             </div>
           </div>
-          <div class="photo">
-            ${dish.image_url ? `<img src="${dish.image_url}">` : ''}
-          </div>
+          <div class="photo">${dish.image_url ? `<img src="${dish.image_url}">` : ''}</div>
         `;
         container.appendChild(div);
       });
@@ -226,12 +227,9 @@
       document.getElementById('m-file').value = '';
       document.getElementById('m-preview').innerHTML = dish && dish.image_url ? `<img src="${dish.image_url}" style="max-width:120px;border-radius:8px;">` : '';
       document.getElementById('btn-delete').style.display = dish ? 'block' : 'none';
-
-      const allergensDiv = document.getElementById('m-allergens');
-      allergensDiv.innerHTML = ALLERGENS.map(a => `
+      document.getElementById('m-allergens').innerHTML = ALLERGENS.map(a => `
         <label><input type="checkbox" data-allergen="${a}" ${dish && (dish.allergens||[]).includes(a) ? 'checked' : ''}> ${a}</label>
       `).join('');
-
       document.getElementById('modal').classList.add('open');
     }
 
@@ -240,7 +238,6 @@
     async function saveModal() {
       const name_fr = document.getElementById('m-namefr').value.trim();
       if (!name_fr) { alert('Le nom en français est obligatoire'); return; }
-
       const id = document.getElementById('edit-id').value;
       const payload = {
         name_fr,
@@ -252,7 +249,6 @@
         allergens: Array.from(document.querySelectorAll('#m-allergens input:checked')).map(cb => cb.dataset.allergen),
         category_id: currentCategory
       };
-
       const fileInput = document.getElementById('m-file');
       if (fileInput.files.length > 0) {
         const file = fileInput.files[0];
@@ -262,21 +258,12 @@
         const { data: urlData } = supabaseClient.storage.from('menu-photos').getPublicUrl(fileName);
         payload.image_url = urlData.publicUrl;
       }
-
       let error;
       if (id) {
         ({ error } = await supabaseClient.from('dishes').update(payload).eq('id', id));
       } else {
-        // Récupérer le max sort_order de la catégorie
-        const { data: maxData } = await supabaseClient
-          .from('dishes')
-          .select('sort_order')
-          .eq('category_id', currentCategory)
-          .order('sort_order', { ascending: false })
-          .limit(1);
-
-        const maxOrder = maxData && maxData.length > 0 ? maxData[0].sort_order : 0;
-        payload.sort_order = maxOrder + 1;
+        const { data: maxData } = await supabaseClient.from('dishes').select('sort_order').eq('category_id', currentCategory).order('sort_order', { ascending: false }).limit(1);
+        payload.sort_order = (maxData && maxData[0] ? maxData[0].sort_order : 0) + 1;
         ({ error } = await supabaseClient.from('dishes').insert(payload));
       }
       if (error) alert(error.message);
@@ -301,21 +288,14 @@
       loadDishes();
     }
 
-    // ===== Catégories =====
     async function loadCategoriesList() {
       const { data } = await supabaseClient.from('categories').select('*').order('sort_order');
       const container = document.getElementById('categories-list');
       container.innerHTML = '';
-
-      // Charger les comptes en parallèle
       const catsWithCount = await Promise.all((data || []).map(async (cat) => {
-        const { count } = await supabaseClient
-          .from('dishes')
-          .select('*', { count: 'exact', head: true })
-          .eq('category_id', cat.id);
+        const { count } = await supabaseClient.from('dishes').select('*', { count: 'exact', head: true }).eq('category_id', cat.id);
         return { ...cat, count: count || 0 };
       }));
-
       catsWithCount.forEach((cat, index, arr) => {
         const div = document.createElement('div');
         div.className = 'cat-row';
@@ -356,21 +336,13 @@
       if (!name_fr) { alert('Le nom en français est obligatoire'); return; }
       const id = document.getElementById('cat-edit-id').value;
       const payload = { name_fr, name_en: document.getElementById('cat-nameen').value.trim() };
-
       let error;
       if (id) {
         ({ error } = await supabaseClient.from('categories').update(payload).eq('id', id));
       } else {
-        // Récupérer le max sort_order actuel
-        const { data: maxData } = await supabaseClient
-          .from('categories')
-          .select('sort_order')
-          .order('sort_order', { ascending: false })
-          .limit(1);
-
-        const maxOrder = maxData && maxData.length > 0 ? maxData[0].sort_order : 0;
+        const { data: maxData } = await supabaseClient.from('categories').select('sort_order').order('sort_order', { ascending: false }).limit(1);
         payload.id = name_fr.toLowerCase().replace(/[^a-z0-9]/g, '-').replace(/-+/g, '-');
-        payload.sort_order = maxOrder + 1;
+        payload.sort_order = (maxData && maxData[0] ? maxData[0].sort_order : 0) + 1;
         ({ error } = await supabaseClient.from('categories').insert(payload));
       }
       if (error) alert(error.message);
