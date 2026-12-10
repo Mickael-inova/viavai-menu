@@ -26,7 +26,7 @@ par tes vraies valeurs.
 2. Pousse le contenu du dossier `menu-digital`
 3. Va dans **Settings → Pages**
 4. Source : Deploy from branch → `main` → `/ (root)`
-5. L’URL sera : `https://ton-user.github.io/viavai-menu/`
+5. L’URL sera : `https://Mickael-inova.github.io/viavai-menu/`
 
 ## 4. Édition par le client
 
