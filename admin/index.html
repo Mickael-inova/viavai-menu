@@ -45,10 +45,9 @@
     const SUPABASE_ANON_KEY = 'sb_publishable_h40__3CDWvAsAEre_YOXtw_IIYrqRJZ';
 
     // Hash bcrypt du mot de passe (généré avec cost 10)
-    // Remplace cette valeur par le hash de ton propre mot de passe
     const PASSWORD_HASH = '$2a$10$N9qo8uLOickgx2ZMRZoMyeIjZAgcfl7p92ldGxad68LJZdL17lhWy';
 
-    const supabase = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+    const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
     async function login() {
       const entered = document.getElementById('pwd').value;
@@ -68,7 +67,7 @@
     }
 
     async function loadDishes() {
-      const { data, error } = await supabase
+      const { data, error } = await supabaseClient
         .from('dishes')
         .select('*, categories(name_fr)')
         .order('category_id')
@@ -131,7 +130,7 @@
       if (fileInput.files.length > 0) {
         const file = fileInput.files[0];
         const fileName = `${id}-${Date.now()}.${file.name.split('.').pop()}`;
-        const { data, error } = await supabase.storage
+        const { data, error } = await supabaseClient.storage
           .from('menu-photos')
           .upload(fileName, file, { upsert: true });
 
@@ -139,14 +138,14 @@
           alert('Erreur upload : ' + error.message);
           return;
         }
-        const { data: urlData } = supabase.storage.from('menu-photos').getPublicUrl(fileName);
+        const { data: urlData } = supabaseClient.storage.from('menu-photos').getPublicUrl(fileName);
         image_url = urlData.publicUrl;
       }
 
       const updates = { name_fr, name_en, description_fr, description_en, price };
       if (image_url) updates.image_url = image_url;
 
-      const { error } = await supabase.from('dishes').update(updates).eq('id', id);
+      const { error } = await supabaseClient.from('dishes').update(updates).eq('id', id);
       if (error) alert('Erreur sauvegarde : ' + error.message);
       else {
         alert('Enregistré');
@@ -155,7 +154,7 @@
     }
 
     async function toggleAvailable(id, available) {
-      const { error } = await supabase.from('dishes').update({ available }).eq('id', id);
+      const { error } = await supabaseClient.from('dishes').update({ available }).eq('id', id);
       if (error) alert(error.message);
       else loadDishes();
     }
