@@ -320,7 +320,7 @@
               <input type="checkbox" ${cat.visible !== false ? 'checked' : ''} onchange="toggleCategoryVisible('${cat.id}', this.checked)"> Visible
             </label>
             <button class="small secondary" onclick="openCatModal('${cat.id}')">Modifier</button>
-            <button class="small" style="background:#c0392b;" onclick="deleteCategory('${cat.id}', ${count || 0})" ${count > 0 ? 'disabled title="Supprimez d\\'abord les plats"' : ''}>Supprimer</button>
+            <button class="small" style="background:#c0392b;" onclick="deleteCategory('${cat.id}', ${count || 0})" ${count > 0 ? 'disabled title="Supprimez d\\u2019abord les plats"' : ''}>Supprimer</button>
           </div>
         `;
         container.appendChild(div);
@@ -356,8 +356,12 @@
       else { closeCatModal(); loadCategories(); loadCategoriesList(); }
     }
 
-    async function deleteCategory(id) {
-      if (!confirm('Supprimer cette catégorie ? Les plats associés seront aussi supprimés.')) return;
+    async function deleteCategory(id, count) {
+      if (count > 0) {
+        alert('Impossible de supprimer : cette catégorie contient encore des plats.');
+        return;
+      }
+      if (!confirm('Supprimer cette catégorie ?')) return;
       const { error } = await supabaseClient.from('categories').delete().eq('id', id);
       if (error) alert(error.message);
       else { loadCategories(); loadCategoriesList(); }
