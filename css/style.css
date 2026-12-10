@@ -109,9 +109,10 @@ header {
   height: 180px;
   object-fit: cover;
   background: #eee;
+  display: block;
 }
 
-.dish-info { padding: 14px 16px; }
+dish-info { padding: 14px 16px; width:100%
 
 .dish-header {
   display: flex;
