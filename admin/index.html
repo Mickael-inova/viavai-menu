@@ -267,7 +267,16 @@
       if (id) {
         ({ error } = await supabaseClient.from('dishes').update(payload).eq('id', id));
       } else {
-        payload.sort_order = 999;
+        // Récupérer le max sort_order de la catégorie
+        const { data: maxData } = await supabaseClient
+          .from('dishes')
+          .select('sort_order')
+          .eq('category_id', currentCategory)
+          .order('sort_order', { ascending: false })
+          .limit(1);
+
+        const maxOrder = maxData && maxData.length > 0 ? maxData[0].sort_order : 0;
+        payload.sort_order = maxOrder + 1;
         ({ error } = await supabaseClient.from('dishes').insert(payload));
       }
       if (error) alert(error.message);
