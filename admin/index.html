@@ -17,18 +17,19 @@
     .tabs { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 16px; }
     .tabs button { background: #eee; color: #333; }
     .tabs button.active { background: #c0392b; color: white; }
-    .dish { background: white; padding: 12px; margin: 10px 0; border-radius: 10px; display: grid; grid-template-columns: 50px 1fr 140px; gap: 10px; align-items: start; }
-    .dish-content { display: flex; flex-direction: column; gap: 8px; }
-    .line1, .line2, .line3 { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
-    .line1 input, .line2 textarea { flex: 1; min-width: 140px; }
-    .line2 textarea { height: 60px; resize: vertical; }
-    .allergens { display: flex; flex-wrap: wrap; gap: 6px; }
-    .allergens label { font-size: 0.75rem; display: flex; align-items: center; gap: 3px; background: #f0f0f0; padding: 3px 8px; border-radius: 12px; }
+    .dish { background: white; padding: 12px; margin: 8px 0; border-radius: 10px; display: grid; grid-template-columns: 50px 1fr 140px; gap: 10px; align-items: center; cursor: pointer; }
+    .dish:hover { background: #fafafa; }
     .order-btns { display: flex; flex-direction: column; gap: 4px; }
-    .photo { width: 140px; }
-    .photo img { width: 100%; height: 100px; object-fit: cover; border-radius: 8px; background: #eee; }
-    .photo input[type=file] { width: 100%; margin-top: 6px; font-size: 0.8rem; }
-    .available { accent-color: #27ae60; }
+    .photo img { width: 100%; height: 80px; object-fit: cover; border-radius: 8px; background: #eee; }
+    .modal { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.5); z-index: 100; align-items: center; justify-content: center; }
+    .modal.open { display: flex; }
+    .modal-content { background: white; padding: 24px; border-radius: 12px; width: 90%; max-width: 700px; max-height: 90vh; overflow-y: auto; }
+    .modal-content h2 { margin-top: 0; }
+    .modal-content .row { display: flex; gap: 10px; margin-bottom: 10px; }
+    .modal-content .row > * { flex: 1; }
+    .allergens { display: flex; flex-wrap: wrap; gap: 6px; margin: 10px 0; }
+    .allergens label { font-size: 0.8rem; display: flex; align-items: center; gap: 4px; background: #f0f0f0; padding: 4px 8px; border-radius: 12px; }
+    .modal-actions { display: flex; gap: 10px; justify-content: flex-end; margin-top: 16px; }
   </style>
 </head>
 <body>
@@ -41,8 +42,37 @@
   <div id="admin" style="display:none;">
     <h1>Gestion du menu</h1>
     <div id="tabs" class="tabs"></div>
-    <button onclick="addDish()" style="margin: 8px 0 16px;">+ Ajouter un plat</button>
+    <button onclick="openModal()">+ Ajouter un plat</button>
     <div id="dishes-list"></div>
+  </div>
+
+  <!-- Modal -->
+  <div id="modal" class="modal">
+    <div class="modal-content">
+      <h2 id="modal-title">Nouveau plat</h2>
+      <input type="hidden" id="edit-id">
+      <div class="row">
+        <input type="text" id="m-namefr" placeholder="Titre FR *">
+        <input type="text" id="m-nameen" placeholder="Titre EN">
+      </div>
+      <div class="row">
+        <textarea id="m-descfr" placeholder="Description FR"></textarea>
+        <textarea id="m-descen" placeholder="Description EN"></textarea>
+      </div>
+      <div class="row">
+        <input type="number" step="0.01" id="m-price" placeholder="Prix">
+        <label><input type="checkbox" id="m-available" checked> Visible</label>
+      </div>
+      <div class="allergens" id="m-allergens"></div>
+      <div class="row">
+        <input type="file" id="m-file" accept="image/*">
+      </div>
+      <div id="m-preview"></div>
+      <div class="modal-actions">
+        <button class="secondary" onclick="closeModal()">Annuler</button>
+        <button onclick="saveModal()">Enregistrer</button>
+      </div>
+    </div>
   </div>
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
@@ -50,7 +80,7 @@
   <script>
     const SUPABASE_URL = 'https://lklemqdiiynkzjoadbdf.supabase.co';
     const SUPABASE_ANON_KEY = 'sb_publishable_h40__3CDWvAsAEre_YOXtw_IIYrqRJZ';
-    const PASSWORD_HASH = '$2a$10$pUyNh.ciaA7u626mq9/U5.HnN25tFm8vCo/bCSMtkyGDc8aQc7cgS';
+    const PASSWORD_HASH = '$2a$10$N9qo8uLOickgx2ZMRZoMyeIjZAgcfl7p92ldGxad68LJZdL17lhWy';
 
     const ALLERGENS = ['gluten','crustaces','oeuf','poisson','lactose','fruits-coque','celeri','mollusques'];
 
@@ -59,6 +89,7 @@
 
     let categories = [];
     let currentCategory = null;
+    let dishesCache = [];
 
     async function login() {
       const entered = document.getElementById('pwd').value;
@@ -104,101 +135,98 @@
         .order('sort_order');
 
       if (error) { alert(error.message); return; }
+      dishesCache = data || [];
 
       const container = document.getElementById('dishes-list');
       container.innerHTML = '';
 
-      data.forEach((dish, index) => {
+      dishesCache.forEach((dish, index) => {
         const div = document.createElement('div');
         div.className = 'dish';
-
-        const allergenChecks = ALLERGENS.map(a => `
-          <label><input type="checkbox" data-allergen="${a}" ${(dish.allergens||[]).includes(a)?'checked':''}> ${a}</label>
-        `).join('');
+        div.onclick = (e) => { if (!e.target.closest('button')) openModal(dish); };
 
         div.innerHTML = `
           <div class="order-btns">
-            <button class="small" onclick="moveDish('${dish.id}', -1)" ${index===0?'disabled':''}>↑</button>
-            <button class="small" onclick="moveDish('${dish.id}', 1)" ${index===data.length-1?'disabled':''}>↓</button>
+            <button class="small" onclick="event.stopPropagation(); moveDish('${dish.id}', -1)" ${index===0?'disabled':''}>↑</button>
+            <button class="small" onclick="event.stopPropagation(); moveDish('${dish.id}', 1)" ${index===dishesCache.length-1?'disabled':''}>↓</button>
           </div>
-          <div class="dish-content">
-            <div class="line1">
-              <input type="text" value="${dish.name_fr||''}" id="namefr-${dish.id}" placeholder="Titre FR">
-              <input type="text" value="${dish.name_en||''}" id="nameen-${dish.id}" placeholder="Titre EN">
-              <input type="number" step="0.01" value="${dish.price}" id="price-${dish.id}" style="width:90px" placeholder="Prix">
-            </div>
-            <div class="line2">
-              <textarea id="descfr-${dish.id}" placeholder="Description FR">${dish.description_fr||''}</textarea>
-              <textarea id="descen-${dish.id}" placeholder="Description EN">${dish.description_en||''}</textarea>
-            </div>
-            <div class="line3">
-              <button class="small" style="background:#c0392b;" onclick="deleteDish('${dish.id}')">Supprimer</button>
-              <div class="allergens" id="allergens-${dish.id}">${allergenChecks}</div>
-              <label><input type="checkbox" class="available" id="avail-${dish.id}" ${dish.available?'checked':''}> Visible</label>
-              <button class="small" onclick="saveDish('${dish.id}')">Sauver</button>
-            </div>
+          <div>
+            <strong>${dish.name_fr || '(sans nom)'}</strong>
+            <div style="font-size:0.85rem;color:#666;">${dish.price.toFixed(2)} € — ${dish.available ? 'Visible' : 'Masqué'}</div>
           </div>
           <div class="photo">
-            ${dish.image_url ? `<img src="${dish.image_url}" alt="">` : '<div style="height:100px;background:#eee;border-radius:8px;"></div>'}
-            <input type="file" accept="image/*" id="file-${dish.id}">
+            ${dish.image_url ? `<img src="${dish.image_url}">` : ''}
           </div>
         `;
         container.appendChild(div);
       });
     }
 
-    async function saveDish(id) {
-      const name_fr = document.getElementById('namefr-' + id).value;
-      const name_en = document.getElementById('nameen-' + id).value;
-      const description_fr = document.getElementById('descfr-' + id).value;
-      const description_en = document.getElementById('descen-' + id).value;
-      const price = parseFloat(document.getElementById('price-' + id).value);
-      const available = document.getElementById('avail-' + id).checked;
+    function openModal(dish = null) {
+      document.getElementById('modal-title').textContent = dish ? 'Modifier le plat' : 'Nouveau plat';
+      document.getElementById('edit-id').value = dish ? dish.id : '';
+      document.getElementById('m-namefr').value = dish ? dish.name_fr || '' : '';
+      document.getElementById('m-nameen').value = dish ? dish.name_en || '' : '';
+      document.getElementById('m-descfr').value = dish ? dish.description_fr || '' : '';
+      document.getElementById('m-descen').value = dish ? dish.description_en || '' : '';
+      document.getElementById('m-price').value = dish ? dish.price : '';
+      document.getElementById('m-available').checked = dish ? dish.available : true;
+      document.getElementById('m-file').value = '';
+      document.getElementById('m-preview').innerHTML = dish && dish.image_url ? `<img src="${dish.image_url}" style="max-width:120px;border-radius:8px;">` : '';
 
-      const allergenBoxes = document.querySelectorAll(`#allergens-${id} input[type=checkbox]`);
+      const allergensDiv = document.getElementById('m-allergens');
+      allergensDiv.innerHTML = ALLERGENS.map(a => `
+        <label><input type="checkbox" data-allergen="${a}" ${dish && (dish.allergens||[]).includes(a) ? 'checked' : ''}> ${a}</label>
+      `).join('');
+
+      document.getElementById('modal').classList.add('open');
+    }
+
+    function closeModal() {
+      document.getElementById('modal').classList.remove('open');
+    }
+
+    async function saveModal() {
+      const name_fr = document.getElementById('m-namefr').value.trim();
+      if (!name_fr) {
+        alert('Le nom en français est obligatoire');
+        return;
+      }
+
+      const id = document.getElementById('edit-id').value;
+      const name_en = document.getElementById('m-nameen').value.trim();
+      const description_fr = document.getElementById('m-descfr').value.trim();
+      const description_en = document.getElementById('m-descen').value.trim();
+      const price = parseFloat(document.getElementById('m-price').value) || 0;
+      const available = document.getElementById('m-available').checked;
+
+      const allergenBoxes = document.querySelectorAll('#m-allergens input[type=checkbox]');
       const allergens = Array.from(allergenBoxes).filter(cb => cb.checked).map(cb => cb.dataset.allergen);
 
       let image_url = null;
-      const fileInput = document.getElementById('file-' + id);
+      const fileInput = document.getElementById('m-file');
       if (fileInput.files.length > 0) {
         const file = fileInput.files[0];
-        const fileName = `${id}-${Date.now()}.${file.name.split('.').pop()}`;
+        const fileName = `${id || Date.now()}-${Date.now()}.${file.name.split('.').pop()}`;
         const { error: upErr } = await supabaseClient.storage.from('menu-photos').upload(fileName, file, { upsert: true });
         if (upErr) { alert('Erreur upload : ' + upErr.message); return; }
         const { data: urlData } = supabaseClient.storage.from('menu-photos').getPublicUrl(fileName);
         image_url = urlData.publicUrl;
       }
 
-      const updates = { name_fr, name_en, description_fr, description_en, price, available, allergens };
-      if (image_url) updates.image_url = image_url;
+      const payload = { name_fr, name_en, description_fr, description_en, price, available, allergens, category_id: currentCategory };
+      if (image_url) payload.image_url = image_url;
 
-      const { error } = await supabaseClient.from('dishes').update(updates).eq('id', id);
-      if (error) alert(error.message);
-      else { alert('Enregistré'); loadDishes(); }
-    }
+      let error;
+      if (id) {
+        ({ error } = await supabaseClient.from('dishes').update(payload).eq('id', id));
+      } else {
+        payload.sort_order = 999;
+        ({ error } = await supabaseClient.from('dishes').insert(payload));
+      }
 
-    async function addDish() {
-      if (!currentCategory) return;
-      const { error } = await supabaseClient.from('dishes').insert({
-        category_id: currentCategory,
-        name_fr: 'Nouveau plat',
-        name_en: 'New dish',
-        description_fr: '',
-        description_en: '',
-        price: 0,
-        available: true,
-        allergens: [],
-        sort_order: 999
-      });
       if (error) alert(error.message);
-      else loadDishes();
-    }
-
-    async function deleteDish(id) {
-      if (!confirm('Supprimer définitivement ce plat ?')) return;
-      const { error } = await supabaseClient.from('dishes').delete().eq('id', id);
-      if (error) alert(error.message);
-      else loadDishes();
+      else { closeModal(); loadDishes(); }
     }
 
     async function moveDish(id, direction) {
@@ -219,6 +247,11 @@
       await supabaseClient.from('dishes').update({ sort_order: current.sort_order }).eq('id', other.id);
       loadDishes();
     }
+
+    // Fermer la modale en cliquant à l'extérieur
+    document.getElementById('modal').onclick = (e) => {
+      if (e.target.id === 'modal') closeModal();
+    };
   </script>
 </body>
 </html>
