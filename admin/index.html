@@ -131,6 +131,7 @@
               <textarea id="descen-${dish.id}" placeholder="Description EN">${dish.description_en||''}</textarea>
             </div>
             <div class="line3">
+              <button class="small" style="background:#c0392b;" onclick="deleteDish('${dish.id}')">Supprimer</button>
               <div class="allergens" id="allergens-${dish.id}">${allergenChecks}</div>
               <label><input type="checkbox" class="available" id="avail-${dish.id}" ${dish.available?'checked':''}> Visible</label>
               <button class="small" onclick="saveDish('${dish.id}')">Sauver</button>
