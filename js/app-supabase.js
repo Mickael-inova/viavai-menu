@@ -8,8 +8,8 @@ let supabaseClient;
 let currentLang = 'fr';
 let categories = [];
 let dishes = [];
+let currentCategory = null;
 
-// Mapping des allergènes
 const ALLERGENS = {
   gluten:     { fr: 'Gluten', en: 'Gluten', icon: '🌾' },
   crustaces:  { fr: 'Crustacés', en: 'Crustaceans', icon: '🦐' },
@@ -26,17 +26,12 @@ const ALLERGENS = {
   mollusques: { fr: 'Mollusques', en: 'Molluscs', icon: '🦑' }
 };
 
-// Attendre que le script Supabase soit chargé
 function waitForSupabase() {
   return new Promise((resolve) => {
-    if (window.supabase) {
-      resolve();
-    } else {
+    if (window.supabase) resolve();
+    else {
       const check = setInterval(() => {
-        if (window.supabase) {
-          clearInterval(check);
-          resolve();
-        }
+        if (window.supabase) { clearInterval(check); resolve(); }
       }, 50);
     }
   });
@@ -48,104 +43,89 @@ async function initApp() {
   await loadData();
   setupLangSwitch();
   renderNav();
-  renderMenu();
+  if (categories.length) selectCategory(categories[0].id);
   renderAllergensLegend();
 }
 
 async function loadData() {
-  try {
-    const { data: cats, error: err1 } = await supabaseClient
-      .from('categories')
-      .select('*')
-      .order('sort_order');
+  const { data: cats } = await supabaseClient
+    .from('categories')
+    .select('*')
+    .eq('visible', true)
+    .order('sort_order');
 
-    const { data: dishList, error: err2 } = await supabaseClient
-      .from('dishes')
-      .select('*')
-      .eq('available', true)
-      .order('sort_order');
+  const { data: dishList } = await supabaseClient
+    .from('dishes')
+    .select('*')
+    .eq('available', true)
+    .order('sort_order');
 
-    if (err1 || err2) {
-      console.error('Supabase error:', err1 || err2);
-      document.getElementById('menu-content').innerHTML = '<p style="text-align:center;padding:40px;color:red;">Erreur de chargement des données. Vérifie les clés Supabase et les policies.</p>';
-      return;
-    }
-
-    categories = cats || [];
-    dishes = dishList || [];
-  } catch (e) {
-    console.error(e);
-    document.getElementById('menu-content').innerHTML = '<p style="text-align:center;padding:40px;color:red;">Erreur réseau.</p>';
-  }
+  categories = cats || [];
+  dishes = dishList || [];
 }
 
 function renderNav() {
   const nav = document.getElementById('category-nav');
   nav.innerHTML = '';
-  categories.forEach((cat, index) => {
+  categories.forEach(cat => {
     const btn = document.createElement('button');
     btn.textContent = cat[`name_${currentLang}`] || cat.name_fr;
     btn.dataset.id = cat.id;
-    if (index === 0) btn.classList.add('active');
     btn.onclick = () => selectCategory(cat.id);
+    if (cat.id === currentCategory) btn.classList.add('active');
     nav.appendChild(btn);
   });
 }
 
 function selectCategory(id) {
+  currentCategory = id;
   document.querySelectorAll('#category-nav button').forEach(b => {
     b.classList.toggle('active', b.dataset.id === id);
   });
-  const el = document.getElementById('cat-' + id);
-  if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  renderMenu();
 }
 
 function renderMenu() {
   const container = document.getElementById('menu-content');
   container.innerHTML = '';
 
-  if (categories.length === 0) {
-    container.innerHTML = '<p style="text-align:center;padding:40px;">Aucun plat trouvé. Vérifie que les tables contiennent des données et que les policies RLS autorisent la lecture publique.</p>';
-    return;
-  }
+  const cat = categories.find(c => c.id === currentCategory);
+  if (!cat) return;
 
-  categories.forEach(cat => {
-    const section = document.createElement('section');
-    section.id = 'cat-' + cat.id;
-    section.className = 'category-section';
-    section.innerHTML = `<h2>${cat[`name_${currentLang}`] || cat.name_fr}</h2>`;
+  const section = document.createElement('section');
+  section.className = 'category-section';
+  section.innerHTML = `<h2>${cat[`name_${currentLang}`] || cat.name_fr}</h2>`;
 
-    const catDishes = dishes.filter(d => d.category_id === cat.id);
-    catDishes.forEach(dish => {
-      const card = document.createElement('article');
-      card.className = 'dish-card';
+  const catDishes = dishes.filter(d => d.category_id === currentCategory);
+  catDishes.forEach(dish => {
+    const card = document.createElement('article');
+    card.className = 'dish-card';
 
-      const allergensHtml = (dish.allergens || [])
-        .map(code => {
-          const info = ALLERGENS[code];
-          return info ? `<span class="allergen" title="${info[currentLang]}">${info.icon} ${info[currentLang]}</span>` : '';
-        })
-        .join('');
+    const allergensHtml = (dish.allergens || [])
+      .map(code => {
+        const info = ALLERGENS[code];
+        return info ? `<span class="allergen" title="${info[currentLang]}">${info.icon}</span>` : '';
+      })
+      .join('');
 
-      const name = dish[`name_${currentLang}`] || dish.name_fr;
-      const desc = dish[`description_${currentLang}`] || dish.description_fr || '';
+    const name = dish[`name_${currentLang}`] || dish.name_fr;
+    const desc = dish[`description_${currentLang}`] || dish.description_fr || '';
 
-      card.innerHTML = `
-        ${dish.image_url ? `<img src="${dish.image_url}" alt="${name}" loading="lazy">` : ''}
-        <div class="dish-info">
-          <div class="dish-header">
-            <h3>${name}</h3>
-            <span class="price">${Number(dish.price).toFixed(2)} €</span>
-          </div>
-          ${desc ? `<p>${desc}</p>` : ''}
-          <div class="allergens">${allergensHtml}</div>
+    card.innerHTML = `
+      ${dish.image_url ? `<img src="${dish.image_url}" alt="${name}" loading="lazy">` : ''}
+      <div class="dish-info">
+        <div class="dish-header">
+          <h3>${name}</h3>
+          <span class="price">${Number(dish.price).toFixed(2)} €</span>
         </div>
-      `;
-      section.appendChild(card);
-    });
-
-    container.appendChild(section);
+        ${desc ? `<p class="description">${desc}</p>` : ''}
+        <div class="allergens">${allergensHtml}</div>
+      </div>
+    `;
+    section.appendChild(card);
   });
+
+  container.appendChild(section);
 }
 
 function renderAllergensLegend() {
@@ -173,5 +153,4 @@ function switchLang(lang) {
   renderAllergensLegend();
 }
 
-// Lancement
 initApp();

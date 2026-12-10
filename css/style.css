@@ -5,7 +5,6 @@
   --card: #ffffff;
   --text: #222;
   --muted: #666;
-  --nav-height: 56px;
 }
 
 * { box-sizing: border-box; margin: 0; padding: 0; }
@@ -34,10 +33,7 @@ header {
   margin: 0 auto;
 }
 
-.logo {
-  height: 40px;
-  object-fit: contain;
-}
+.logo { height: 40px; object-fit: contain; }
 
 .lang-switch button {
   background: transparent;
@@ -91,10 +87,6 @@ header {
   padding: 16px;
 }
 
-.category-section {
-  margin-bottom: 32px;
-}
-
 .category-section h2 {
   font-size: 1.4rem;
   margin-bottom: 16px;
@@ -119,9 +111,7 @@ header {
   background: #eee;
 }
 
-.dish-info {
-  padding: 14px 16px;
-}
+.dish-info { padding: 14px 16px; }
 
 .dish-header {
   display: flex;
@@ -133,6 +123,7 @@ header {
 .dish-header h3 {
   font-size: 1.1rem;
   margin-right: 12px;
+  flex: 1;
 }
 
 .price {
@@ -140,9 +131,10 @@ header {
   color: var(--accent);
   font-size: 1.1rem;
   white-space: nowrap;
+  margin-left: auto;
 }
 
-.dish-info p {
+.description {
   color: var(--muted);
   font-size: 0.95rem;
   margin-bottom: 8px;
@@ -171,31 +163,13 @@ header {
   font-size: 0.85rem;
 }
 
-.allergens-legend h3 {
-  margin-bottom: 8px;
-  font-size: 1rem;
-}
+.allergens-legend h3 { margin-bottom: 8px; font-size: 1rem; }
 
-.legend-items {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 10px 16px;
-}
+.legend-items { display: flex; flex-wrap: wrap; gap: 10px 16px; }
 
-footer {
-  text-align: center;
-  padding: 20px;
-  color: #999;
-  font-size: 0.8rem;
-}
+footer { text-align: center; padding: 20px; color: #999; font-size: 0.8rem; }
 
 @media (min-width: 600px) {
-  .dish-card {
-    flex-direction: row;
-  }
-  .dish-card img {
-    width: 180px;
-    height: 140px;
-    flex-shrink: 0;
-  }
+  .dish-card { flex-direction: row; }
+  .dish-card img { width: 180px; height: 140px; flex-shrink: 0; }
 }
