@@ -59,10 +59,19 @@ header {
   position: sticky;
   top: 64px;
   z-index: 90;
-  scrollbar-width: none;
+  scrollbar-width: thin;
+  -webkit-overflow-scrolling: touch;
+  scroll-behavior: smooth;
 }
 
-.category-nav::-webkit-scrollbar { display: none; }
+.category-nav::-webkit-scrollbar {
+  height: 4px;
+}
+
+.category-nav::-webkit-scrollbar-thumb {
+  background: #ccc;
+  border-radius: 2px;
+}
 
 .category-nav button {
   flex: 0 0 auto;
@@ -112,7 +121,10 @@ header {
   display: block;
 }
 
-.dish-info { padding: 14px 16px; width:100%}
+.dish-info { 
+  padding: 14px 16px; 
+  width: 100%;
+}
 
 .dish-header {
   display: flex;
