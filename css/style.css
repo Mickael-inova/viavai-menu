@@ -132,6 +132,7 @@ header {
   font-size: 1.1rem;
   white-space: nowrap;
   margin-left: auto;
+  flex-shrink: 0;
 }
 
 .description {
@@ -144,6 +145,15 @@ header {
   display: flex;
   gap: 6px;
   flex-wrap: wrap;
+  align-items: center;
+  margin-top: 6px;
+}
+
+.allergens-label {
+  font-size: 0.8rem;
+  color: var(--muted);
+  font-weight: 600;
+  margin-right: 4px;
 }
 
 .allergen {

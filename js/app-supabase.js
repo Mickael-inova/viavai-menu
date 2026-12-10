@@ -104,7 +104,7 @@ function renderMenu() {
     const allergensHtml = (dish.allergens || [])
       .map(code => {
         const info = ALLERGENS[code];
-        return info ? `<span class="allergen" title="${info[currentLang]}">${info.icon}</span>` : '';
+        return info ? `<span class="allergen" title="${info[currentLang]}">${info.icon} ${info[currentLang]}</span>` : '';
       })
       .join('');
 
@@ -119,7 +119,7 @@ function renderMenu() {
           <span class="price">${Number(dish.price).toFixed(2)} €</span>
         </div>
         ${desc ? `<p class="description">${desc}</p>` : ''}
-        <div class="allergens">${allergensHtml}</div>
+        ${allergensHtml ? `<div class="allergens"><span class="allergens-label">${currentLang === 'fr' ? 'Allergènes :' : 'Allergens:'}</span> ${allergensHtml}</div>` : ''}
       </div>
     `;
     section.appendChild(card);
