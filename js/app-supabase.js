@@ -4,7 +4,7 @@
 const SUPABASE_URL = 'https://lklemqdiiynkzjoadbdf.supabase.co';
 const SUPABASE_ANON_KEY = 'sb_publishable_h40__3CDWvAsAEre_YOXtw_IIYrqRJZ';
 
-let supabase;
+let supabaseClient;
 let currentLang = 'fr';
 let categories = [];
 let dishes = [];
@@ -44,7 +44,7 @@ function waitForSupabase() {
 
 async function initApp() {
   await waitForSupabase();
-  supabase = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+  supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
   await loadData();
   setupLangSwitch();
   renderNav();
@@ -54,12 +54,12 @@ async function initApp() {
 
 async function loadData() {
   try {
-    const { data: cats, error: err1 } = await supabase
+    const { data: cats, error: err1 } = await supabaseClient
       .from('categories')
       .select('*')
       .order('sort_order');
 
-    const { data: dishList, error: err2 } = await supabase
+    const { data: dishList, error: err2 } = await supabaseClient
       .from('dishes')
       .select('*')
       .eq('available', true)
