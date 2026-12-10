@@ -35,7 +35,7 @@
     .modal-actions { display: flex; gap: 10px; justify-content: flex-end; margin-top: 16px; }
     .section { display: none; }
     .section.active { display: block; }
-    .cat-row { background: white; padding: 12px; margin: 8px 0; border-radius: 8px; display: flex; justify-content: space-between; align-items: center; }
+    .cat-row { background: white; padding: 12px; margin: 8px 0; border-radius: 8px; display: flex; align-items: center; }
   </style>
 </head>
 <body>
@@ -297,17 +297,30 @@
       const { data } = await supabaseClient.from('categories').select('*').order('sort_order');
       const container = document.getElementById('categories-list');
       container.innerHTML = '';
-      (data || []).forEach(cat => {
+      (data || []).forEach(async (cat, index, arr) => {
+        // Compter les plats
+        const { count } = await supabaseClient
+          .from('dishes')
+          .select('*', { count: 'exact', head: true })
+          .eq('category_id', cat.id);
+
         const div = document.createElement('div');
         div.className = 'cat-row';
         div.innerHTML = `
-          <div>
-            <strong>${cat.name_fr}</strong>
-            <div style="font-size:0.85rem;color:#666;">${cat.name_en || ''}</div>
+          <div class="order-btns" style="margin-right:12px;">
+            <button class="small" onclick="moveCategory('${cat.id}', -1)" ${index===0?'disabled':''}>↑</button>
+            <button class="small" onclick="moveCategory('${cat.id}', 1)" ${index===arr.length-1?'disabled':''}>↓</button>
           </div>
-          <div>
+          <div style="flex:1;">
+            <strong>${cat.name_fr}</strong>
+            <div style="font-size:0.85rem;color:#666;">${cat.name_en || ''} — ${count || 0} plat(s)</div>
+          </div>
+          <div style="display:flex;gap:6px;align-items:center;">
+            <label style="font-size:0.85rem;">
+              <input type="checkbox" ${cat.visible !== false ? 'checked' : ''} onchange="toggleCategoryVisible('${cat.id}', this.checked)"> Visible
+            </label>
             <button class="small secondary" onclick="openCatModal('${cat.id}')">Modifier</button>
-            <button class="small" style="background:#c0392b;" onclick="deleteCategory('${cat.id}')">Supprimer</button>
+            <button class="small" style="background:#c0392b;" onclick="deleteCategory('${cat.id}', ${count || 0})" ${count > 0 ? 'disabled title="Supprimez d\\'abord les plats"' : ''}>Supprimer</button>
           </div>
         `;
         container.appendChild(div);
