@@ -1,22 +1,15 @@
 // =============================================
 // Configuration Supabase
-// Remplace ces valeurs par celles de ton projet
 // =============================================
 const SUPABASE_URL = 'https://lklemqdiiynkzjoadbdf.supabase.co';
 const SUPABASE_ANON_KEY = 'sb_publishable_h40__3CDWvAsAEre_YOXtw_IIYrqRJZ';
-
-// Charger la librairie Supabase
-const script = document.createElement('script');
-script.src = 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2';
-script.onload = initApp;
-document.head.appendChild(script);
 
 let supabase;
 let currentLang = 'fr';
 let categories = [];
 let dishes = [];
 
-// Mapping des allergènes (codes utilisés dans la carte Via Vai)
+// Mapping des allergènes
 const ALLERGENS = {
   gluten:     { fr: 'Gluten', en: 'Gluten', icon: '🌾' },
   crustaces:  { fr: 'Crustacés', en: 'Crustaceans', icon: '🦐' },
@@ -33,7 +26,24 @@ const ALLERGENS = {
   mollusques: { fr: 'Mollusques', en: 'Molluscs', icon: '🦑' }
 };
 
+// Attendre que le script Supabase soit chargé
+function waitForSupabase() {
+  return new Promise((resolve) => {
+    if (window.supabase) {
+      resolve();
+    } else {
+      const check = setInterval(() => {
+        if (window.supabase) {
+          clearInterval(check);
+          resolve();
+        }
+      }, 50);
+    }
+  });
+}
+
 async function initApp() {
+  await waitForSupabase();
   supabase = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
   await loadData();
   setupLangSwitch();
@@ -43,19 +53,30 @@ async function initApp() {
 }
 
 async function loadData() {
-  const { data: cats } = await supabase
-    .from('categories')
-    .select('*')
-    .order('sort_order');
+  try {
+    const { data: cats, error: err1 } = await supabase
+      .from('categories')
+      .select('*')
+      .order('sort_order');
 
-  const { data: dishList } = await supabase
-    .from('dishes')
-    .select('*')
-    .eq('available', true)
-    .order('sort_order');
+    const { data: dishList, error: err2 } = await supabase
+      .from('dishes')
+      .select('*')
+      .eq('available', true)
+      .order('sort_order');
 
-  categories = cats || [];
-  dishes = dishList || [];
+    if (err1 || err2) {
+      console.error('Supabase error:', err1 || err2);
+      document.getElementById('menu-content').innerHTML = '<p style="text-align:center;padding:40px;color:red;">Erreur de chargement des données. Vérifie les clés Supabase et les policies.</p>';
+      return;
+    }
+
+    categories = cats || [];
+    dishes = dishList || [];
+  } catch (e) {
+    console.error(e);
+    document.getElementById('menu-content').innerHTML = '<p style="text-align:center;padding:40px;color:red;">Erreur réseau.</p>';
+  }
 }
 
 function renderNav() {
@@ -82,6 +103,11 @@ function selectCategory(id) {
 function renderMenu() {
   const container = document.getElementById('menu-content');
   container.innerHTML = '';
+
+  if (categories.length === 0) {
+    container.innerHTML = '<p style="text-align:center;padding:40px;">Aucun plat trouvé. Vérifie que les tables contiennent des données et que les policies RLS autorisent la lecture publique.</p>';
+    return;
+  }
 
   categories.forEach(cat => {
     const section = document.createElement('section');
@@ -146,3 +172,6 @@ function switchLang(lang) {
   renderMenu();
   renderAllergensLegend();
 }
+
+// Lancement
+initApp();
