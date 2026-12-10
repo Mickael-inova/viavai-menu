@@ -49,7 +49,7 @@
   <script>
     const SUPABASE_URL = 'https://lklemqdiiynkzjoadbdf.supabase.co';
     const SUPABASE_ANON_KEY = 'sb_publishable_h40__3CDWvAsAEre_YOXtw_IIYrqRJZ';
-    const PASSWORD_HASH = '$2a$10$pUyNh.ciaA7u626mq9/U5.HnN25tFm8vCo/bCSMtkyGDc8aQc7cgS';
+    const PASSWORD_HASH = '2a$10$pUyNh.ciaA7u626mq9/U5.HnN25tFm8vCo/bCSMtkyGDc8aQc7cgS';
 
     const ALLERGENS = ['gluten','crustaces','oeuf','poisson','lactose','fruits-coque','celeri','mollusques'];
 
@@ -173,6 +173,13 @@
       const { error } = await supabaseClient.from('dishes').update(updates).eq('id', id);
       if (error) alert(error.message);
       else { alert('Enregistré'); loadDishes(); }
+    }
+
+    async function deleteDish(id) {
+      if (!confirm('Supprimer définitivement ce plat ?')) return;
+      const { error } = await supabaseClient.from('dishes').delete().eq('id', id);
+      if (error) alert(error.message);
+      else loadDishes();
     }
 
     async function moveDish(id, direction) {
