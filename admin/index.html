@@ -352,8 +352,16 @@
       if (id) {
         ({ error } = await supabaseClient.from('categories').update(payload).eq('id', id));
       } else {
-        payload.id = name_fr.toLowerCase().replace(/[^a-z0-9]/g, '-');
-        payload.sort_order = 999;
+        // Récupérer le max sort_order actuel
+        const { data: maxData } = await supabaseClient
+          .from('categories')
+          .select('sort_order')
+          .order('sort_order', { ascending: false })
+          .limit(1);
+
+        const maxOrder = maxData && maxData.length > 0 ? maxData[0].sort_order : 0;
+        payload.id = name_fr.toLowerCase().replace(/[^a-z0-9]/g, '-').replace(/-+/g, '-');
+        payload.sort_order = maxOrder + 1;
         ({ error } = await supabaseClient.from('categories').insert(payload));
       }
       if (error) alert(error.message);
