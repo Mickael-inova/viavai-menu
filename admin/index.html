@@ -320,7 +320,7 @@
               <input type="checkbox" ${cat.visible !== false ? 'checked' : ''} onchange="toggleCategoryVisible('${cat.id}', this.checked)"> Visible
             </label>
             <button class="small secondary" onclick="openCatModal('${cat.id}')">Modifier</button>
-            <button class="small" style="background:#c0392b;" onclick="deleteCategory('${cat.id}', ${count || 0})" ${count > 0 ? 'disabled title="Supprimez d\\u2019abord les plats"' : ''}>Supprimer</button>
+            <button class="small" style="background:${count > 0 ? '#999' : '#c0392b'};" onclick="deleteCategory('${cat.id}', ${count || 0})">Supprimer</button>
           </div>
         `;
         container.appendChild(div);
@@ -356,9 +356,25 @@
       else { closeCatModal(); loadCategories(); loadCategoriesList(); }
     }
 
+    async function moveCategory(id, direction) {
+      const { data } = await supabaseClient.from('categories').select('id, sort_order').order('sort_order');
+      const index = data.findIndex(c => c.id === id);
+      const target = index + direction;
+      if (target < 0 || target >= data.length) return;
+      await supabaseClient.from('categories').update({ sort_order: data[target].sort_order }).eq('id', id);
+      await supabaseClient.from('categories').update({ sort_order: data[index].sort_order }).eq('id', data[target].id);
+      await loadCategories();
+      loadCategoriesList();
+    }
+
+    async function toggleCategoryVisible(id, visible) {
+      await supabaseClient.from('categories').update({ visible }).eq('id', id);
+      loadCategories();
+    }
+
     async function deleteCategory(id, count) {
       if (count > 0) {
-        alert('Impossible de supprimer : cette catégorie contient encore des plats.');
+        alert('Supprimez d’abord tous les plats de cette catégorie avant de pouvoir la supprimer.');
         return;
       }
       if (!confirm('Supprimer cette catégorie ?')) return;
