@@ -49,7 +49,7 @@
   <script>
     const SUPABASE_URL = 'https://lklemqdiiynkzjoadbdf.supabase.co';
     const SUPABASE_ANON_KEY = 'sb_publishable_h40__3CDWvAsAEre_YOXtw_IIYrqRJZ';
-    const PASSWORD_HASH = '$2a$10$pUyNh.ciaA7u626mq9/U5.HnN25tFm8vCo/bCSMtkyGDc8aQc7cgS';
+    const PASSWORD_HASH = '$2a$10$N9qo8uLOickgx2ZMRZoMyeIjZAgcfl7p92ldGxad68LJZdL17lhWy';
 
     const ALLERGENS = ['gluten','crustaces','oeuf','poisson','lactose','fruits-coque','celeri','mollusques'];
 
@@ -174,6 +174,23 @@
       const { error } = await supabaseClient.from('dishes').update(updates).eq('id', id);
       if (error) alert(error.message);
       else { alert('Enregistré'); loadDishes(); }
+    }
+
+    async function addDish() {
+      if (!currentCategory) return;
+      const { error } = await supabaseClient.from('dishes').insert({
+        category_id: currentCategory,
+        name_fr: 'Nouveau plat',
+        name_en: 'New dish',
+        description_fr: '',
+        description_en: '',
+        price: 0,
+        available: true,
+        allergens: [],
+        sort_order: 999
+      });
+      if (error) alert(error.message);
+      else loadDishes();
     }
 
     async function deleteDish(id) {
