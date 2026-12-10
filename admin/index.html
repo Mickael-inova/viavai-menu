@@ -179,6 +179,7 @@
         <label><input type="checkbox" data-allergen="${a}" ${dish && (dish.allergens||[]).includes(a) ? 'checked' : ''}> ${a}</label>
       `).join('');
 
+      document.getElementById('btn-delete').style.display = dish ? 'block' : 'none';
       document.getElementById('modal').classList.add('open');
     }
 
