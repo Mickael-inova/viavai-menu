@@ -13,7 +13,7 @@
     .sidebar button { display: block; width: 100%; text-align: left; padding: 12px 20px; background: none; border: none; color: #ccc; cursor: pointer; font-size: 0.95rem; }
     .sidebar button:hover, .sidebar button.active { background: #c0392b; color: white; }
     .main { flex: 1; padding: 24px; }
-    .login { background: white; padding: 24px; border-radius: 12px; max-width: 400px; margin: 80px auto; box-shadow: 0 2px 10px rgba(0,0,0,0.08); }
+    .login, .denied { background: white; padding: 24px; border-radius: 12px; max-width: 400px; margin: 80px auto; box-shadow: 0 2px 10px rgba(0,0,0,0.08); text-align: center; }
     input, textarea, button { padding: 8px 10px; border: 1px solid #ddd; border-radius: 6px; font-size: 0.95rem; }
     button { background: #c0392b; color: white; border: none; cursor: pointer; font-weight: 600; }
     button.secondary { background: #555; }
@@ -47,27 +47,12 @@
     <p id="login-error" style="color:red;font-size:0.9rem;"></p>
   </div>
 
-  <div id="app" class="layout" style="display:none;">
-    <aside class="sidebar">
-      <h2>Via Vai</h2>
-      <button id="nav-dishes" class="active" onclick="showSection('dishes')">Gestion des plats</button>
-      <button id="nav-categories" onclick="showSection('categories')">Gestion des catégories</button>
-      <button onclick="logout()" style="margin-top:40px;color:#aaa;">Déconnexion</button>
-    </aside>
-    <main class="main">
-      <div id="section-dishes" class="section active">
-        <h1>Gestion des plats</h1>
-        <div id="tabs" class="tabs"></div>
-        <button onclick="openModal()">+ Ajouter un plat</button>
-        <div id="dishes-list"></div>
-      </div>
-      <div id="section-categories" class="section">
-        <h1>Gestion des catégories</h1>
-        <button onclick="openCatModal()">+ Ajouter une catégorie</button>
-        <div id="categories-list"></div>
-      </div>
-    </main>
+  <div id="denied" class="denied" style="display:none;">
+    <h2>Accès refusé</h2>
+    <p>Vous n'avez pas les autorisations pour afficher cette page.</p>
   </div>
+
+  <div id="app"></div>
 
   <!-- Modal Plat -->
   <div id="modal" class="modal">
@@ -125,9 +110,34 @@
     let categories = [];
     let currentCategory = null;
 
-    // Vérifier si déjà connecté
+    // Contenu du dashboard (chargé uniquement après auth)
+    const dashboardHTML = `
+      <div class="layout">
+        <aside class="sidebar">
+          <h2>Via Vai</h2>
+          <button id="nav-dishes" class="active" onclick="showSection('dishes')">Gestion des plats</button>
+          <button id="nav-categories" onclick="showSection('categories')">Gestion des catégories</button>
+          <button onclick="logout()" style="margin-top:40px;color:#aaa;">Déconnexion</button>
+        </aside>
+        <main class="main">
+          <div id="section-dishes" class="section active">
+            <h1>Gestion des plats</h1>
+            <div id="tabs" class="tabs"></div>
+            <button onclick="openModal()">+ Ajouter un plat</button>
+            <div id="dishes-list"></div>
+          </div>
+          <div id="section-categories" class="section">
+            <h1>Gestion des catégories</h1>
+            <button onclick="openCatModal()">+ Ajouter une catégorie</button>
+            <div id="categories-list"></div>
+          </div>
+        </main>
+      </div>
+    `;
+
     supabaseClient.auth.getSession().then(({ data: { session } }) => {
       if (session) showApp();
+      else document.getElementById('denied').style.display = 'block';
     });
 
     async function login() {
@@ -143,7 +153,8 @@
 
     function showApp() {
       document.getElementById('login').style.display = 'none';
-      document.getElementById('app').style.display = 'flex';
+      document.getElementById('denied').style.display = 'none';
+      document.getElementById('app').innerHTML = dashboardHTML;
       loadCategories();
     }
 
@@ -169,6 +180,7 @@
 
     function renderTabs() {
       const tabs = document.getElementById('tabs');
+      if (!tabs) return;
       tabs.innerHTML = '';
       categories.forEach(cat => {
         const btn = document.createElement('button');
