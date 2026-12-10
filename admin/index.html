@@ -13,7 +13,19 @@
     .sidebar button { display: block; width: 100%; text-align: left; padding: 12px 20px; background: none; border: none; color: #ccc; cursor: pointer; font-size: 0.95rem; }
     .sidebar button:hover, .sidebar button.active { background: #c0392b; color: white; }
     .main { flex: 1; padding: 24px; }
-    .login, .denied { background: white; padding: 24px; border-radius: 12px; max-width: 400px; margin: 80px auto; box-shadow: 0 2px 10px rgba(0,0,0,0.08); text-align: center; }
+    .login, .denied { 
+      background: white; 
+      padding: 24px; 
+      border-radius: 12px; 
+      max-width: 400px; 
+      margin: 80px auto; 
+      box-shadow: 0 2px 10px rgba(0,0,0,0.08); 
+    }
+    .login input, .login button { 
+      display: block; 
+      width: 100%; 
+      margin: 8px 0; 
+    }    
     input, textarea, button { padding: 8px 10px; border: 1px solid #ddd; border-radius: 6px; font-size: 0.95rem; }
     button { background: #c0392b; color: white; border: none; cursor: pointer; font-weight: 600; }
     button.secondary { background: #555; }
@@ -136,8 +148,10 @@
     `;
 
     supabaseClient.auth.getSession().then(({ data: { session } }) => {
-      if (session) showApp();
-      else document.getElementById('denied').style.display = 'block';
+      if (session) {
+        showApp();
+      }
+    // Ne rien afficher d'autre si pas de session
     });
 
     async function login() {
