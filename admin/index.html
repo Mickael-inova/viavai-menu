@@ -49,7 +49,10 @@
   <!-- Modal -->
   <div id="modal" class="modal">
     <div class="modal-content">
-      <h2 id="modal-title">Nouveau plat</h2>
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+        <h2 id="modal-title" style="margin:0;">Nouveau plat</h2>
+        <button id="btn-delete" class="small" style="background:#c0392b;display:none;" onclick="deleteFromModal()">Supprimer</button>
+      </div>
       <input type="hidden" id="edit-id">
       <div class="row">
         <input type="text" id="m-namefr" placeholder="Titre FR *">
@@ -152,7 +155,13 @@
           </div>
           <div>
             <strong>${dish.name_fr || '(sans nom)'}</strong>
-            <div style="font-size:0.85rem;color:#666;">${dish.price.toFixed(2)} € — ${dish.available ? 'Visible' : 'Masqué'}</div>
+            <div style="font-size:0.85rem;color:#555;margin:2px 0;">${dish.description_fr || ''}</div>
+            <div style="font-size:0.9rem;">
+              <strong>${Number(dish.price).toFixed(2)} €</strong>
+              <span style="margin-left:8px;padding:2px 8px;border-radius:10px;font-size:0.75rem;font-weight:600;background:${dish.available ? '#27ae60' : '#e74c3c'};color:white;">
+                ${dish.available ? 'Visible' : 'Masqué'}
+              </span>
+            </div>
           </div>
           <div class="photo">
             ${dish.image_url ? `<img src="${dish.image_url}">` : ''}
@@ -226,6 +235,15 @@
         ({ error } = await supabaseClient.from('dishes').insert(payload));
       }
 
+      if (error) alert(error.message);
+      else { closeModal(); loadDishes(); }
+    }
+
+    async function deleteFromModal() {
+      const id = document.getElementById('edit-id').value;
+      if (!id) return;
+      if (!confirm('Supprimer définitivement ce plat ?')) return;
+      const { error } = await supabaseClient.from('dishes').delete().eq('id', id);
       if (error) alert(error.message);
       else { closeModal(); loadDishes(); }
     }
