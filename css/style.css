@@ -112,7 +112,7 @@ header {
   display: block;
 }
 
-dish-info { padding: 14px 16px; width:100%
+.dish-info { padding: 14px 16px; width:100%}
 
 .dish-header {
   display: flex;
