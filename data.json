@@ -1,0 +1,127 @@
+{
+  "languages": ["fr", "en"],
+  "defaultLanguage": "fr",
+  "restaurant": {
+    "name": "Restaurant Example",
+    "logo": "images/logo.png"
+  },
+  "categories": [
+    {
+      "id": "salades",
+      "fr": "Salades",
+      "en": "Salads",
+      "image": "images/cat-salades.jpg"
+    },
+    {
+      "id": "antipasti",
+      "fr": "Antipasti",
+      "en": "Antipasti",
+      "image": "images/cat-antipasti.jpg"
+    },
+    {
+      "id": "pates",
+      "fr": "Pâtes",
+      "en": "Pasta",
+      "image": "images/cat-pates.jpg"
+    },
+    {
+      "id": "pizzas",
+      "fr": "Pizzas",
+      "en": "Pizzas",
+      "image": "images/cat-pizzas.jpg"
+    },
+    {
+      "id": "desserts",
+      "fr": "Desserts",
+      "en": "Desserts",
+      "image": "images/cat-desserts.jpg"
+    }
+  ],
+  "dishes": [
+    {
+      "id": "1",
+      "category": "salades",
+      "fr": {
+        "name": "Salade César",
+        "description": "Laitue romaine, croûtons, parmesan, sauce césar maison"
+      },
+      "en": {
+        "name": "Caesar Salad",
+        "description": "Romaine lettuce, croutons, parmesan, homemade caesar dressing"
+      },
+      "price": 12.50,
+      "image": "images/salad-cesar.jpg",
+      "allergens": ["gluten", "lactose", "oeuf"]
+    },
+    {
+      "id": "2",
+      "category": "antipasti",
+      "fr": {
+        "name": "Bruschetta tomate",
+        "description": "Pain grillé, tomates fraîches, basilic, huile d'olive"
+      },
+      "en": {
+        "name": "Tomato Bruschetta",
+        "description": "Toasted bread, fresh tomatoes, basil, olive oil"
+      },
+      "price": 8.00,
+      "image": "images/bruschetta.jpg",
+      "allergens": ["gluten"]
+    },
+    {
+      "id": "3",
+      "category": "pates",
+      "fr": {
+        "name": "Spaghetti Carbonara",
+        "description": "Guanciale, œufs, pecorino, poivre noir"
+      },
+      "en": {
+        "name": "Spaghetti Carbonara",
+        "description": "Guanciale, eggs, pecorino, black pepper"
+      },
+      "price": 16.00,
+      "image": "images/carbonara.jpg",
+      "allergens": ["gluten", "lactose", "oeuf"]
+    },
+    {
+      "id": "4",
+      "category": "pizzas",
+      "fr": {
+        "name": "Pizza Margherita",
+        "description": "Sauce tomate, mozzarella, basilic frais"
+      },
+      "en": {
+        "name": "Margherita Pizza",
+        "description": "Tomato sauce, mozzarella, fresh basil"
+      },
+      "price": 14.00,
+      "image": "images/pizza-margherita.jpg",
+      "allergens": ["gluten", "lactose"]
+    },
+    {
+      "id": "5",
+      "category": "desserts",
+      "fr": {
+        "name": "Tiramisu",
+        "description": "Mascarpone, café, cacao, biscuits"
+      },
+      "en": {
+        "name": "Tiramisu",
+        "description": "Mascarpone, coffee, cocoa, biscuits"
+      },
+      "price": 7.50,
+      "image": "images/tiramisu.jpg",
+      "allergens": ["lactose", "oeuf", "gluten"]
+    }
+  ],
+  "allergens": {
+    "gluten": { "fr": "Gluten", "en": "Gluten", "icon": "🌾" },
+    "lactose": { "fr": "Lactose", "en": "Lactose", "icon": "🥛" },
+    "oeuf": { "fr": "Œufs", "en": "Eggs", "icon": "🥚" },
+    "arachide": { "fr": "Arachides", "en": "Peanuts", "icon": "🥜" },
+    "soja": { "fr": "Soja", "en": "Soy", "icon": "🫘" },
+    "fruits-coque": { "fr": "Fruits à coque", "en": "Tree nuts", "icon": "🌰" },
+    "poisson": { "fr": "Poisson", "en": "Fish", "icon": "🐟" },
+    "crustaces": { "fr": "Crustacés", "en": "Crustaceans", "icon": "🦐" }
+  }
+}
