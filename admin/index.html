@@ -33,9 +33,12 @@
     .tabs { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 16px; }
     .tabs button { background: #eee; color: #333; }
     .tabs button.active { background: #c0392b; color: white; }
-    .dish { background: white; padding: 12px; margin: 8px 0; border-radius: 10px; display: grid; grid-template-columns: 50px 1fr 140px; gap: 10px; align-items: center; cursor: pointer; }
-    .dish:hover { background: #fafafa; }
-    .order-btns { display: flex; flex-direction: column; gap: 4px; }
+    .dish { background: white; padding: 12px; margin: 8px 0; border-radius: 10px; display: grid; grid-template-columns: 40px 1fr 140px; gap: 10px; align-items: center; cursor: grab; }
+    .dish:active { cursor: grabbing; }
+    .dish.sortable-ghost { opacity: 0.5; }
+    .cat-row { background: white; padding: 12px; margin: 8px 0; border-radius: 8px; display: flex; align-items: center; cursor: grab; }
+    .cat-row:active { cursor: grabbing; }
+    .drag-handle { color: #999; font-size: 1.2rem; padding: 0 8px; cursor: grab; }
     .photo img { width: 100%; height: 80px; object-fit: cover; border-radius: 8px; background: #eee; }
     .modal { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.5); z-index: 100; align-items: center; justify-content: center; }
     .modal.open { display: flex; }
@@ -114,6 +117,7 @@
     </div>
   </div>
 
+  <script src="https://cdn.jsdelivr.net/npm/sortablejs@1.15.2/Sortable.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script>
     const SUPABASE_URL = 'https://lklemqdiiynkzjoadbdf.supabase.co';
@@ -222,10 +226,7 @@
         div.className = 'dish';
         div.onclick = (e) => { if (!e.target.closest('button')) openModal(dish); };
         div.innerHTML = `
-          <div class="order-btns">
-            <button class="small" onclick="event.stopPropagation(); moveDish('${dish.id}', -1)" ${index===0?'disabled':''}>↑</button>
-            <button class="small" onclick="event.stopPropagation(); moveDish('${dish.id}', 1)" ${index===arr.length-1?'disabled':''}>↓</button>
-          </div>
+          <div class="drag-handle">⋮⋮</div>
           <div>
             <strong>${dish.name_fr || '(sans nom)'}</strong>
             <div style="font-size:0.85rem;color:#555;margin:2px 0;">${dish.description_fr || ''}</div>
@@ -238,7 +239,20 @@
           </div>
           <div class="photo">${dish.image_url ? `<img src="${dish.image_url}">` : ''}</div>
         `;
+        div.dataset.id = dish.id;
         container.appendChild(div);
+      });
+      // Drag & drop plats
+      if (window.dishSortable) window.dishSortable.destroy();
+      window.dishSortable = new Sortable(container, {
+        animation: 150,
+        handle: '.drag-handle',
+        onEnd: async () => {
+          const ids = [...container.children].map(el => el.dataset.id);
+          for (let i = 0; i < ids.length; i++) {
+            await supabaseClient.from('dishes').update({ sort_order: i }).eq('id', ids[i]);
+          }
+        }
       });
     }
 
@@ -327,10 +341,7 @@
         const div = document.createElement('div');
         div.className = 'cat-row';
         div.innerHTML = `
-          <div class="order-btns" style="margin-right:12px;">
-            <button class="small" onclick="moveCategory('${cat.id}', -1)" ${index===0?'disabled':''}>↑</button>
-            <button class="small" onclick="moveCategory('${cat.id}', 1)" ${index===arr.length-1?'disabled':''}>↓</button>
-          </div>
+          <div class="drag-handle">⋮⋮</div>
           <div style="flex:1;">
             <strong>${cat.name_fr}</strong>
             <div style="font-size:0.85rem;color:#666;">${cat.name_en || ''} — ${cat.count} plat(s)</div>
@@ -343,7 +354,21 @@
             <button class="small" style="background:${cat.count > 0 ? '#999' : '#c0392b'};" onclick="deleteCategory('${cat.id}', ${cat.count})">Supprimer</button>
           </div>
         `;
+        div.dataset.id = cat.id;
         container.appendChild(div);
+      });
+      // Drag & drop catégories
+      if (window.catSortable) window.catSortable.destroy();
+      window.catSortable = new Sortable(container, {
+        animation: 150,
+        handle: '.drag-handle',
+        onEnd: async () => {
+          const ids = [...container.children].map(el => el.dataset.id);
+          for (let i = 0; i < ids.length; i++) {
+            await supabaseClient.from('categories').update({ sort_order: i }).eq('id', ids[i]);
+          }
+          await loadCategories();
+        }
       });
     }
 
