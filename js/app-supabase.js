@@ -141,6 +141,27 @@ function renderCategory() {
   });
 }
 
+let excludedAllergens = new Set();
+
+function renderAllergenFilter() {
+  const container = document.getElementById('filter-list');
+  const filterBox = document.getElementById('allergen-filter');
+  if (!container || !filterBox) return;
+
+  container.innerHTML = '';
+  Object.entries(ALLERGENS).forEach(([code, info]) => {
+    const label = document.createElement('label');
+    label.innerHTML = `<input type="checkbox" data-code="${code}"> ${info.icon} ${info[currentLang]}`;
+    label.querySelector('input').onchange = (e) => {
+      if (e.target.checked) excludedAllergens.add(code);
+      else excludedAllergens.delete(code);
+      if (currentCategory) renderCategory();
+    };
+    container.appendChild(label);
+  });
+  filterBox.style.display = 'block';
+}
+
 function renderAllergensLegend() {
   const legend = document.getElementById('allergens-legend');
   const items = Object.values(ALLERGENS)
@@ -163,6 +184,7 @@ function switchLang(lang) {
   document.getElementById('btn-en').classList.toggle('active', lang === 'en');
   if (currentCategory) renderCategory();
   else renderHome();
+  renderAllergenFilter();
   renderAllergensLegend();
 }
 
