@@ -42,8 +42,7 @@ async function initApp() {
   supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
   await loadData();
   setupLangSwitch();
-  renderNav();
-  if (categories.length) selectCategory(categories[0].id);
+  renderHome();
   renderAllergensLegend();
 }
 
@@ -64,39 +63,50 @@ async function loadData() {
   dishes = dishList || [];
 }
 
-function renderNav() {
-  const nav = document.getElementById('category-nav');
-  nav.innerHTML = '';
+function renderHome() {
+  currentCategory = null;
+  const container = document.getElementById('menu-content');
+  container.innerHTML = '<div class="categories-grid" id="categories-grid"></div>';
+
+  const grid = document.getElementById('categories-grid');
   categories.forEach(cat => {
-    const btn = document.createElement('button');
-    btn.textContent = cat[`name_${currentLang}`] || cat.name_fr;
-    btn.dataset.id = cat.id;
-    btn.onclick = () => selectCategory(cat.id);
-    if (cat.id === currentCategory) btn.classList.add('active');
-    nav.appendChild(btn);
+    const card = document.createElement('div');
+    card.className = 'category-card';
+    card.onclick = () => selectCategory(cat.id);
+
+    const name = cat[`name_${currentLang}`] || cat.name_fr;
+    const img = cat.image_url || 'https://via.placeholder.com/400x400/184824/ffffff?text=' + encodeURIComponent(name);
+
+    card.innerHTML = `
+      <img src="${img}" alt="${name}" loading="lazy">
+      <div class="overlay"><h3>${name}</h3></div>
+    `;
+    grid.appendChild(card);
   });
 }
 
 function selectCategory(id) {
   currentCategory = id;
-  document.querySelectorAll('#category-nav button').forEach(b => {
-    b.classList.toggle('active', b.dataset.id === id);
-  });
-  renderMenu();
+  renderCategory();
 }
 
-function renderMenu() {
+function renderCategory() {
   const container = document.getElementById('menu-content');
-  container.innerHTML = '';
-
   const cat = categories.find(c => c.id === currentCategory);
-  if (!cat) return;
+  if (!cat) return renderHome();
 
-  const section = document.createElement('section');
-  section.className = 'category-section';
-  section.innerHTML = `<h2>${cat[`name_${currentLang}`] || cat.name_fr}</h2>`;
+  const name = cat[`name_${currentLang}`] || cat.name_fr;
+  container.innerHTML = `
+    <button class="back-btn" onclick="renderHome()">← ${currentLang === 'fr' ? 'Retour' : 'Back'}</button>
+    <section class="category-section">
+      <h2>${name}</h2>
+      <div id="dishes-container"></div>
+    </section>
+  `;
 
+  const dishesContainer = document.getElementById('dishes-container');
   const catDishes = dishes.filter(d => d.category_id === currentCategory);
+
   catDishes.forEach(dish => {
     const card = document.createElement('article');
     card.className = 'dish-card';
@@ -108,24 +118,22 @@ function renderMenu() {
       })
       .join('');
 
-    const name = dish[`name_${currentLang}`] || dish.name_fr;
+    const dishName = dish[`name_${currentLang}`] || dish.name_fr;
     const desc = dish[`description_${currentLang}`] || dish.description_fr || '';
 
     card.innerHTML = `
-      ${dish.image_url ? `<img src="${dish.image_url}" alt="${name}" loading="lazy">` : ''}
+      ${dish.image_url ? `<img src="${dish.image_url}" alt="${dishName}" loading="lazy">` : ''}
       <div class="dish-info">
         <div class="dish-header">
-          <h3>${name}</h3>
+          <h3>${dishName}</h3>
           <span class="price">${Number(dish.price).toFixed(2)} €</span>
         </div>
         ${desc ? `<p class="description">${desc}</p>` : ''}
         ${allergensHtml ? `<div class="allergens"><span class="allergens-label">${currentLang === 'fr' ? 'Allergènes :' : 'Allergens:'}</span> ${allergensHtml}</div>` : ''}
       </div>
     `;
-    section.appendChild(card);
+    dishesContainer.appendChild(card);
   });
-
-  container.appendChild(section);
 }
 
 function renderAllergensLegend() {
@@ -148,9 +156,12 @@ function switchLang(lang) {
   currentLang = lang;
   document.getElementById('btn-fr').classList.toggle('active', lang === 'fr');
   document.getElementById('btn-en').classList.toggle('active', lang === 'en');
-  renderNav();
-  renderMenu();
+  if (currentCategory) renderCategory();
+  else renderHome();
   renderAllergensLegend();
 }
+
+// Exposer renderHome pour le bouton retour
+window.renderHome = renderHome;
 
 initApp();
