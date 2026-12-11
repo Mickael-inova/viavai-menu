@@ -44,7 +44,7 @@ async function initApp() {
   setupLangSwitch();
   renderAllergenFilter();
   renderHome();
-  renderAllergensLegend();
+  // renderAllergensLegend(); // Désactivé : redondant avec le filtre
 }
 
 async function loadData() {
@@ -185,7 +185,7 @@ function switchLang(lang) {
   if (currentCategory) renderCategory();
   else renderHome();
   renderAllergenFilter();
-  renderAllergensLegend();
+  // renderAllergensLegend(); // Désactivé : redondant avec le filtre
 }
 
 // Exposer renderHome pour le bouton retour
