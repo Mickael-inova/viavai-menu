@@ -206,7 +206,25 @@ header {
 
 .legend-items { display: flex; flex-wrap: wrap; gap: 10px 16px; }
 
-footer { text-align: center; padding: 20px; color: #999; font-size: 0.8rem; }
+.allergen-filter {
+  max-width: 800px;
+  margin: 16px auto;
+  padding: 0 16px;
+  font-size: 0.9rem;
+}
+
+.allergen-filter label {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin: 4px 8px 4px 0;
+  background: #f5f5f5;
+  padding: 4px 10px;
+  border-radius: 16px;
+  cursor: pointer;
+}
+
+.allergen-filter input { accent-color: var(--terracotta); }
 
 @media (min-width: 600px) {
   .categories-grid { grid-template-columns: 1fr 1fr 1fr; }

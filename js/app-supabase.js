@@ -42,6 +42,7 @@ async function initApp() {
   supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
   await loadData();
   setupLangSwitch();
+  renderAllergenFilter();
   renderHome();
   renderAllergensLegend();
 }
@@ -105,7 +106,11 @@ function renderCategory() {
   `;
 
   const dishesContainer = document.getElementById('dishes-container');
-  const catDishes = dishes.filter(d => d.category_id === currentCategory);
+  const catDishes = dishes.filter(d => {
+    if (d.category_id !== currentCategory) return false;
+    // Exclure les plats qui contiennent un allergène sélectionné
+    return !(d.allergens || []).some(a => excludedAllergens.has(a));
+  });
 
   catDishes.forEach(dish => {
     const card = document.createElement('article');
