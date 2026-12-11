@@ -13,19 +13,7 @@
     .sidebar button { display: block; width: 100%; text-align: left; padding: 12px 20px; background: none; border: none; color: #ccc; cursor: pointer; font-size: 0.95rem; }
     .sidebar button:hover, .sidebar button.active { background: #c0392b; color: white; }
     .main { flex: 1; padding: 24px; }
-    .login, .denied { 
-      background: white; 
-      padding: 24px; 
-      border-radius: 12px; 
-      max-width: 400px; 
-      margin: 80px auto; 
-      box-shadow: 0 2px 10px rgba(0,0,0,0.08); 
-    }
-    .login input, .login button { 
-      display: block; 
-      width: 100%; 
-      margin: 8px 0; 
-    }    
+    .login, .denied { background: white; padding: 24px; border-radius: 12px; max-width: 400px; margin: 80px auto; box-shadow: 0 2px 10px rgba(0,0,0,0.08); text-align: center; }
     input, textarea, button { padding: 8px 10px; border: 1px solid #ddd; border-radius: 6px; font-size: 0.95rem; }
     button { background: #c0392b; color: white; border: none; cursor: pointer; font-weight: 600; }
     button.secondary { background: #555; }
@@ -103,6 +91,10 @@
       <input type="hidden" id="cat-edit-id">
       <input type="text" id="cat-namefr" placeholder="Nom FR *">
       <input type="text" id="cat-nameen" placeholder="Nom EN">
+      <div class="row" style="margin-top:10px;">
+        <input type="file" id="cat-file" accept="image/*">
+      </div>
+      <div id="cat-preview"></div>
       <div class="modal-actions">
         <button class="secondary" onclick="closeCatModal()">Annuler</button>
         <button onclick="saveCategory()">Enregistrer</button>
@@ -148,10 +140,8 @@
     `;
 
     supabaseClient.auth.getSession().then(({ data: { session } }) => {
-      if (session) {
-        showApp();
-      }
-    // Ne rien afficher d'autre si pas de session
+      if (session) showApp();
+      else document.getElementById('denied').style.display = 'block';
     });
 
     async function login() {
@@ -352,6 +342,8 @@
       document.getElementById('cat-edit-id').value = cat ? cat.id : '';
       document.getElementById('cat-namefr').value = cat ? cat.name_fr : '';
       document.getElementById('cat-nameen').value = cat ? cat.name_en || '' : '';
+      document.getElementById('cat-file').value = '';
+      document.getElementById('cat-preview').innerHTML = cat && cat.image_url ? `<img src="${cat.image_url}" style="max-width:120px;border-radius:8px;margin-top:8px;">` : '';
       document.getElementById('cat-modal').classList.add('open');
     }
 
@@ -362,6 +354,17 @@
       if (!name_fr) { alert('Le nom en français est obligatoire'); return; }
       const id = document.getElementById('cat-edit-id').value;
       const payload = { name_fr, name_en: document.getElementById('cat-nameen').value.trim() };
+
+      const fileInput = document.getElementById('cat-file');
+      if (fileInput.files.length > 0) {
+        const file = fileInput.files[0];
+        const fileName = `cat-${id || Date.now()}-${Date.now()}.${file.name.split('.').pop()}`;
+        const { error: upErr } = await supabaseClient.storage.from('menu-photos').upload(fileName, file, { upsert: true });
+        if (upErr) { alert('Erreur upload : ' + upErr.message); return; }
+        const { data: urlData } = supabaseClient.storage.from('menu-photos').getPublicUrl(fileName);
+        payload.image_url = urlData.publicUrl;
+      }
+
       let error;
       if (id) {
         ({ error } = await supabaseClient.from('categories').update(payload).eq('id', id));
