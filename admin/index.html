@@ -59,7 +59,7 @@
     <p id="login-error" style="color:red;font-size:0.9rem;"></p>
   </div>
 
-  <div id="denied" class="denied" style="display:none;">
+  <div id="denied" class="denied" style="display:none !important;">
     <h2>Accès refusé</h2>
     <p>Vous n'avez pas les autorisations pour afficher cette page.</p>
   </div>
@@ -153,7 +153,6 @@
 
     supabaseClient.auth.getSession().then(({ data: { session } }) => {
       if (session) showApp();
-      else document.getElementById('denied').style.display = 'block';
     });
 
     async function login() {
